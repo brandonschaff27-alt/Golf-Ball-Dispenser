@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automatic Golf Ball Dispenser</title>
+</head>
+<body>
+    <h1>Automatic Golf Ball Dispenser</h1>
+
+<div style="font:13px system-ui;color:inherit">
+<canvas id="cv" style="width:100%;height:390px;touch-action:none;background:#edf0f3;border-radius:10px"></canvas>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">
+<button onclick="cut=!cut;draw()">Toggle outer walls</button><button onclick="exp=!exp;draw()">Exploded view</button><button onclick="az=-0.7;el=.28;draw()">Reset view</button>
+</div>
+<label>Rotation <input type="range" min="-180" max="180" value="-40" oninput="az=this.value*Math.PI/180;draw()" style="width:65%"></label>
+<div style="font-size:11px;opacity:.8;margin-top:8px">Drag to rotate • Scroll to zoom • Dimensions in cm</div>
+</div>
+<script>
+const c=document.getElementById('cv'),g=c.getContext('2d');let az=-.7,el=.28,zoom=1,cut=true,exp=false,drag=null,faces=[];
+function project(p){let [x,y,z]=p;z-=16;let u=x*Math.cos(az)-y*Math.sin(az),v=x*Math.sin(az)+y*Math.cos(az);return [c.width/2+u*scale,c.height*.51-(z*Math.cos(el)-v*Math.sin(el))*scale,v*Math.cos(el)+z*Math.sin(el)]}
+let scale=10;
+function poly(p,col,a=1,edge='#605b53'){faces.push({p,col,a,edge})}
+function box(x,y,z,w,d,h,col,a=1){let p=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z],[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]];[[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]].forEach((f,i)=>poly(f.map(j=>p[j]),col,a))}
+function cyl(x,y,z,r,len,col,axis='x'){let a=[],b=[];for(let i=0;i<40;i++){let t=i*Math.PI/20;let u=r*Math.cos(t),v=r*Math.sin(t);a.push(axis==='x'?[x,y+u,z+v]:[x+u,y+v,z]);b.push(axis==='x'?[x+len,y+u,z+v]:[x+u,y+v,z+len])}poly(a,col);poly(b,col);for(let i=0;i<40;i++)poly([a[i],a[(i+1)%40],b[(i+1)%40],b[i]],col,1,col)}
+function draw(){let dpr=Math.min(devicePixelRatio||1,2);c.width=c.clientWidth*dpr;c.height=390*dpr;scale=Math.min(c.width/43,c.height/46)*zoom;g.clearRect(0,0,c.width,c.height);faces=[];let e=exp?4:0,wood='#d6b184';
+box(-7.3-e,-9,0,1.2,18,26.4,wood,cut?.14:1);
+box(-6.1,-9,0,5,18,1.2,wood);
+box(-1.1,-9,0,1.2,18,26.4,wood,cut?.32:1);
+box(6.1+e,-9,0,1.2,18,26.4,wood,cut?.12:1);
+box(.1,-9,0,6,18,1.2,wood);
+box(.1,-9,25.2+e,6,18,1.2,wood,cut?.2:1);
+box(.1,-9-e,1.2,6,1.2,24,wood,cut?.12:1);
+box(.1,7.8+e,1.2,6,1.2,24,wood,cut?.12:1);
+box(-6.1,-9,25.2+e,5,6.5,1.2,wood);
+box(-6.1,2.5,25.2+e,5,6.5,1.2,wood);
+let wx=-5.7-e*.5;
+cyl(wx,0,16.2,8,4.2,'#546779');
+for(let i=0;i<4;i++){let t=i*Math.PI/2;cyl(wx-.05,5.9*Math.cos(t),16.2+5.9*Math.sin(t),2.13,4.3,'#f7f7f7')}
+cyl(wx-.1,0,16.2,.55,4.5,'#a6adb5');
+cyl(.15+e,0,16.2,1.4,1.9,'#aeb7c2');
+box(2.4+e,-7,2,0.35,6.9,5.3,'#168d9e');
+box(2.8+e,-5.6,3.5,.3,2,2,'#263238');
+box(2.4+e,2,3,.35,3.5,3,'#327c51');
+box(3.2+e,1,8,2.5,4.5,2.5,'#44484c');
+let r=[[-6.1,-8,6.6],[-1.1,-8,6.6],[-1.1,11.32,1.42],[-6.1,11.32,1.42]];poly(r,'#e8c79b');poly([r[0],r[3],[-6.1,11.32,.22],[-6.1,-8,5.4]],wood);poly([r[1],r[2],[-1.1,11.32,.22],[-1.1,-8,5.4]],wood);
+let fz=26.4+e,fx=-3.6;let low=[],high=[];for(let i=0;i<48;i++){let t=i*Math.PI/24;low.push([fx+2.4*Math.cos(t),2.4*Math.sin(t),fz+1.5]);high.push([fx+9*Math.cos(t),9*Math.sin(t),fz+10.5])}cyl(fx,0,fz,2.4,1.5,'#df8834','z');for(let i=0;i<48;i++)poly([low[i],low[(i+1)%48],high[(i+1)%48],high[i]],'#ee9b42',.9,'#ee9b42');
+faces.map(f=>({...f,q:f.p.map(project)})).sort((a,b)=>a.q.reduce((s,p)=>s+p[2],0)/a.q.length-b.q.reduce((s,p)=>s+p[2],0)/b.q.length).forEach(f=>{g.beginPath();f.q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.globalAlpha=f.a;g.fillStyle=f.col;g.fill();g.strokeStyle=f.edge;g.lineWidth=.65*dpr;g.stroke()});g.globalAlpha=1;
+g.font=`${11*dpr}px system-ui`;g.fillStyle='#344054';g.fillText('Housing: 26.4 × 18 × 14.6 cm',10*dpr,20*dpr);g.fillText('Wheel Ø16 cm • Ramp 20 cm',10*dpr,35*dpr);
+}
+c.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(!drag)return;az+=(e.clientX-drag[0])*.012;el=Math.max(-.9,Math.min(1.3,el+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];draw()});c.addEventListener('pointerup',()=>drag=null);c.addEventListener('pointercancel',()=>drag=null);c.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Math.min(2,zoom-e.deltaY*.001));draw()},{passive:false});new ResizeObserver(draw).observe(c);draw();
+</script>
+
+</body>
+</html>
